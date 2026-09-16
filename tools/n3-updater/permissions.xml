@@ -1,0 +1,6 @@
+<permissions>
+ <privapp-permissions package="org.n3ultra.updater">
+  <permission name="android.permission.RECOVERY"/>
+  <permission name="android.permission.REBOOT"/>
+ </privapp-permissions>
+</permissions>

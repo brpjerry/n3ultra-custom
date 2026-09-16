@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.n3ultra.equalizer" android:versionCode="7" android:versionName="1.2.4">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30"/>
+<uses-permission android:name="org.n3ultra.permission.CONTROL_DSP"/>
+<queries><package android:name="org.n3ultra.audiosettings"/></queries>
+<application android:label="Equalizer" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Settings" android:allowBackup="false" android:supportsRtl="true">
+<activity android:name=".EqualizerActivity" android:exported="true" android:label="Equalizer" android:windowSoftInputMode="adjustResize">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+</activity>
+</application></manifest>

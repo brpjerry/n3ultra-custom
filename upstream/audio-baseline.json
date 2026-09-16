@@ -1,0 +1,26 @@
+{
+  "bin/audioserver": {
+    "old_sha256": "abe7bfa75e5d10aa57037830225dffdcba727ccf159fae0086febce090187d8d",
+    "new_sha256": "abe7bfa75e5d10aa57037830225dffdcba727ccf159fae0086febce090187d8d",
+    "removed_exports": [],
+    "added_exports": []
+  },
+  "lib64/libaudioflinger.so": {
+    "old_sha256": "2c5d4564cfa3106b8bd50d295023ea863edfee30166316cc3710754b4b5bb996",
+    "new_sha256": "2c5d4564cfa3106b8bd50d295023ea863edfee30166316cc3710754b4b5bb996",
+    "removed_exports": [],
+    "added_exports": []
+  },
+  "lib64/libaudiopolicyservice.so": {
+    "old_sha256": "c12fc024f396dc0cd1d02e74465b62fcfd51322955c590f8e4604ad4c39228af",
+    "new_sha256": "c12fc024f396dc0cd1d02e74465b62fcfd51322955c590f8e4604ad4c39228af",
+    "removed_exports": [],
+    "added_exports": []
+  },
+  "lib64/libaudiopolicymanagerdefault.so": {
+    "old_sha256": "f574769acf5b605972eaa5950784c4df9ff19c962b6c3c02dba7bd1e30bcbb35",
+    "new_sha256": "f574769acf5b605972eaa5950784c4df9ff19c962b6c3c02dba7bd1e30bcbb35",
+    "removed_exports": [],
+    "added_exports": []
+  }
+}

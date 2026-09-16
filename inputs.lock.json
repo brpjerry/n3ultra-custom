@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "files": {
+    "Magisk-v30.7.apk": {
+      "sha256": "e0d32d2123532860f97123d927b1bb86c4e08e6fd8a48bfc6b5bee0afae9ebd5",
+      "bytes": 11613864
+    },
+    "base/boot.img": {
+      "sha256": "e1bc1027111914be81b86e531978dbdbea40dcc18cbd53ef30793cbefcb8dc07",
+      "bytes": 67108864
+    },
+    "base/system/system.img": {
+      "sha256": "5f66c24935c650d352e43c012e9df23a71b9266255cdfcc04886c811491ff209",
+      "bytes": 1610612736
+    },
+    "keys/platform.pk8": {
+      "sha256": "1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875",
+      "bytes": 1216
+    },
+    "keys/platform.x509.pem": {
+      "sha256": "9837de028f460c35cc8d3fa45f14eecce30f6fbfe4b93d399aef1acb80c20d14",
+      "bytes": 1675
+    },
+    "keys/testkey.pk8": {
+      "sha256": "495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23",
+      "bytes": 1217
+    },
+    "keys/verity.pk8": {
+      "sha256": "75b2553350ae99867440c036edfb6262d34f878a733bc1a82990c01ef3e44145",
+      "bytes": 1219
+    },
+    "native/libaaudio.so": {
+      "sha256": "9c0144c10860664472a40f9123a6715c8ca243b166c9604bba83dd9cf388b8e4",
+      "bytes": 29152
+    },
+    "native/libc.so": {
+      "sha256": "a3b1351f850c181f8f47bbc57e7d6afc8f07ed7d8772c72e3bb188bafd86fd96",
+      "bytes": 1033616
+    },
+    "sdk/aapt2": {
+      "sha256": "e6fa8d811d05f71f585667cf947773464fb731d1739904eaf4996a7c42f3b240",
+      "bytes": 5833176
+    },
+    "sdk/android.jar": {
+      "sha256": "96ccfdc84d15fad4e22d76cbb8ef38b150a4b56327957067875ca7e18113a424",
+      "bytes": 21500314
+    },
+    "sdk/lib/apksigner.jar": {
+      "sha256": "4295ef085c0de5cbd5d8e4c73126e948e20d3126db26a4f60125864c15f8b8cb",
+      "bytes": 960647
+    },
+    "sdk/r8.jar": {
+      "sha256": "05373121003e75e7bc5bc139501913531e1821ac3890cef40732e341a37c8bad",
+      "bytes": 20585972
+    },
+    "sdk/zipalign": {
+      "sha256": "54761471b7e93650b7f0e6c0fe49e104849a6c87db7c76fe004fb5183b88cf59",
+      "bytes": 232120
+    },
+    "stock/boot.img": {
+      "sha256": "2fbdfba4f265f5a08c8d609b228b239a04e12e551bc12b87a9a248d7a17a4eae",
+      "bytes": 32372008
+    },
+    "stock/otacert": {
+      "sha256": "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde",
+      "bytes": 1675
+    },
+    "stock/system.img": {
+      "sha256": "6b1d05be5cb6c6026902cfa69d6a762aa4c34ebc82a41d8f70a30ae6a04c5df3",
+      "bytes": 1610612736
+    },
+    "sdk/lib64/libc++.so": {
+      "sha256": "b5d2efee4bb923df76b583e238832e5b244a63dede0f478cad5ea8ef34a3e8c7",
+      "bytes": 1081224
+    }
+  }
+}

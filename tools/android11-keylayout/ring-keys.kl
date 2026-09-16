@@ -1,0 +1,3 @@
+# N3Ultra dial: correct the user-confirmed reversed direction.
+key 114 VOLUME_UP
+key 115 VOLUME_DOWN

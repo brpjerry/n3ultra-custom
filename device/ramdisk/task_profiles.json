@@ -1,0 +1,414 @@
+{
+  "Attributes": [],
+  "Profiles": [
+    {
+      "Name": "HighEnergySaving",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "background"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Frozen",
+      "Actions": []
+    },
+    {
+      "Name": "Unfrozen",
+      "Actions": []
+    },
+    {
+      "Name": "NormalPerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": ""
+          }
+        }
+      ]
+    },
+    {
+      "Name": "HighPerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "MaxPerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "top-app"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "RealtimePerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "top-app"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "CameraServicePerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "CpuPolicySpread",
+      "Actions": []
+    },
+    {
+      "Name": "CpuPolicyPack",
+      "Actions": []
+    },
+    {
+      "Name": "VrKernelCapacity",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": ""
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrServiceCapacityLow",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "background"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrServiceCapacityNormal",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrServiceCapacityHigh",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrProcessCapacityLow",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "background"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrProcessCapacityNormal",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "VrProcessCapacityHigh",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ProcessCapacityLow",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "background"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ProcessCapacityNormal",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": ""
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ProcessCapacityHigh",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ProcessCapacityMax",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "top-app"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ServiceCapacityLow",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ServiceCapacityRestricted",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "background"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "CameraServiceCapacity",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "LowIoPriority",
+      "Actions": []
+    },
+    {
+      "Name": "NormalIoPriority",
+      "Actions": []
+    },
+    {
+      "Name": "HighIoPriority",
+      "Actions": []
+    },
+    {
+      "Name": "MaxIoPriority",
+      "Actions": []
+    },
+    {
+      "Name": "TimerSlackHigh",
+      "Actions": [
+        {
+          "Name": "SetTimerSlack",
+          "Params": {
+            "Slack": "40000000"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "TimerSlackNormal",
+      "Actions": [
+        {
+          "Name": "SetTimerSlack",
+          "Params": {
+            "Slack": "50000"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "PerfBoost",
+      "Actions": []
+    },
+    {
+      "Name": "PerfClamp",
+      "Actions": []
+    },
+    {
+      "Name": "LowMemoryUsage",
+      "Actions": []
+    },
+    {
+      "Name": "HighMemoryUsage",
+      "Actions": []
+    },
+    {
+      "Name": "SystemMemoryProcess",
+      "Actions": []
+    },
+    {
+      "Name": "FreezerDisabled",
+      "Actions": []
+    },
+    {
+      "Name": "FreezerEnabled",
+      "Actions": []
+    }
+  ],
+  "AggregateProfiles": [
+    {
+      "Name": "SCHED_SP_DEFAULT",
+      "Profiles": [
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "SCHED_SP_BACKGROUND",
+      "Profiles": [
+        "HighEnergySaving",
+        "LowIoPriority",
+        "TimerSlackHigh"
+      ]
+    },
+    {
+      "Name": "SCHED_SP_FOREGROUND",
+      "Profiles": [
+        "HighPerformance",
+        "HighIoPriority",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "SCHED_SP_TOP_APP",
+      "Profiles": [
+        "MaxPerformance",
+        "MaxIoPriority",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "SCHED_SP_RT_APP",
+      "Profiles": [
+        "RealtimePerformance",
+        "MaxIoPriority",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_DEFAULT",
+      "Profiles": [
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_BACKGROUND",
+      "Profiles": [
+        "HighEnergySaving",
+        "ProcessCapacityLow",
+        "LowIoPriority",
+        "TimerSlackHigh"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_FOREGROUND",
+      "Profiles": [
+        "HighPerformance",
+        "ProcessCapacityHigh",
+        "HighIoPriority",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_TOP_APP",
+      "Profiles": [
+        "MaxPerformance",
+        "ProcessCapacityMax",
+        "MaxIoPriority",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_SYSTEM",
+      "Profiles": [
+        "ServiceCapacityLow",
+        "TimerSlackNormal"
+      ]
+    },
+    {
+      "Name": "CPUSET_SP_RESTRICTED",
+      "Profiles": [
+        "ServiceCapacityRestricted",
+        "TimerSlackNormal"
+      ]
+    }
+  ]
+}

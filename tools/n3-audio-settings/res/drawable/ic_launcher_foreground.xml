@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Headphones and three level bars, inside the adaptive icon safe area. -->
+    <path android:fillColor="#FFF6E4"
+        android:pathData="M30,57 L30,52 C30,38.75 40.75,28 54,28 C67.25,28 78,38.75 78,52 L78,57 L72,57 L72,52 C72,42.06 63.94,34 54,34 C44.06,34 36,42.06 36,52 L36,57 Z M30,54 L35,54 C37.21,54 39,55.79 39,58 L39,70 C39,72.21 37.21,74 35,74 L30,74 C27.79,74 26,72.21 26,70 L26,58 C26,55.79 27.79,54 30,54 Z M73,54 L78,54 C80.21,54 82,55.79 82,58 L82,70 C82,72.21 80.21,74 78,74 L73,74 C70.79,74 69,72.21 69,70 L69,58 C69,55.79 70.79,54 73,54 Z"/>
+    <path android:fillColor="#EEB75A"
+        android:pathData="M45,57 L49,57 L49,67 L45,67 Z M52,48 L56,48 L56,71 L52,71 Z M59,53 L63,53 L63,67 L59,67 Z"/>
+</vector>

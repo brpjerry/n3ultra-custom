@@ -1,0 +1,9 @@
+cc_library_static {
+    name: "libn3dsp",
+    host_supported: true,
+    srcs: ["src/Dsp.cpp", "src/Apo.cpp"],
+    export_include_dirs: ["include"],
+    cflags: ["-Wall", "-Wextra", "-Werror", "-fno-fast-math"],
+    cppflags: ["-fexceptions"],
+    cpp_std: "c++17",
+}

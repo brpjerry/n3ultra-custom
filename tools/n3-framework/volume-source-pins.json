@@ -1,0 +1,5 @@
+{
+  "audioflinger/AudioFlinger.cpp": "b2c0b7fccec4a7840cc9f372506a89dc6451bdd642d5f5fbc5ad36974794a3b6",
+  "audioflinger/AudioFlinger.h": "9e2319d3c02f19a1520a7cee01a6778d69daf3e6cc1a117688e309c4caf43d8c",
+  "audiopolicy/managerdefault/AudioPolicyManager.cpp": "d66ad8072d09dfd1ac8e0523c38232a27652ef594972d50d1653e21cb47b2069"
+}

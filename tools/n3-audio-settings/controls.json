@@ -1,0 +1,112 @@
+[
+  {
+    "key": "timbre_type",
+    "title": "Output mode",
+    "values": [
+      "timbre_valve",
+      "timbre_tube"
+    ],
+    "labels": [
+      "Transistor",
+      "Tube"
+    ],
+    "default": "timbre_valve",
+    "group": "Amplifier"
+  },
+  {
+    "key": "tube_a1_type",
+    "title": "Tube sound",
+    "values": [
+      "tube_audion",
+      "tube_superline"
+    ],
+    "labels": [
+      "Classic",
+      "Modern"
+    ],
+    "default": "tube_audion",
+    "group": "Amplifier"
+  },
+  {
+    "key": "gain",
+    "title": "Headphone gain",
+    "values": [
+      "low",
+      "middle",
+      "high"
+    ],
+    "labels": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "default": "low",
+    "group": "Amplifier"
+  },
+  {
+    "key": "digital_filter",
+    "title": "PCM filter",
+    "values": [
+      "sharp_roll-off",
+      "slow_roll-off",
+      "short_delay_sharp_roll-off",
+      "short_delay_slow_roll-off",
+      "super_slow_roll-off",
+      "low_dispersion_short_delay"
+    ],
+    "labels": [
+      "Sharp Roll-off",
+      "Slow Roll-off",
+      "Short Delay Sharp Roll-off",
+      "Short Delay Slow Roll-off",
+      "Super Slow Roll-off",
+      "Low Dispersion Short Delay"
+    ],
+    "default": "sharp_roll-off",
+    "group": "DAC"
+  },
+  {
+    "key": "dsd_digital_filter",
+    "title": "DSD filter",
+    "values": [
+      "dsd_low",
+      "dsd_high"
+    ],
+    "labels": [
+      "DSD Low",
+      "DSD High"
+    ],
+    "default": "dsd_low",
+    "group": "DAC"
+  },
+  {
+    "key": "bal_po_lo_switch",
+    "title": "Balanced output",
+    "values": [
+      "bal_po",
+      "bal_lo"
+    ],
+    "labels": [
+      "Headphones",
+      "Line out"
+    ],
+    "default": "bal_po",
+    "group": "Outputs"
+  },
+  {
+    "key": "lo_gain",
+    "title": "Line-out level",
+    "values": [
+      "low",
+      "middle",
+      "high"
+    ],
+    "labels": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "default": "low",
+    "group": "Outputs"
+  }
+]

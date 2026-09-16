@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.n3ultra.updater" android:sharedUserId="android.uid.system" android:versionCode="1" android:versionName="1.0">
+ <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30"/>
+ <permission android:name="org.n3ultra.permission.INSTALL_ROM" android:protectionLevel="signature"/>
+ <uses-permission android:name="android.permission.RECOVERY"/>
+ <uses-permission android:name="android.permission.REBOOT"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <application android:label="System update" android:theme="@android:style/Theme.Material.Settings" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <activity android:name=".UpdateActivity" android:exported="true">
+   <intent-filter><action android:name="android.settings.SYSTEM_UPDATE_SETTINGS"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+  </activity>
+  <service android:name=".UpdateService" android:exported="false" android:permission="org.n3ultra.permission.INSTALL_ROM"/>
+ </application>
+</manifest>

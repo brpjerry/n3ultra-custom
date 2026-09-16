@@ -1,0 +1,9 @@
+service n3_user_apps /system/bin/sh /system/etc/n3-user-apps/seed.sh
+    user root
+    group root
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
+on property:sys.boot_completed=1
+    start n3_user_apps

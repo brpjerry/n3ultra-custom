@@ -1,0 +1,33 @@
+service n3_usbdac /system/bin/sh /system/etc/n3-usbdac.sh run
+    user root
+    group root audio usb
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
+service n3_usbdac_restore /system/bin/sh /system/etc/n3-usbdac.sh recover
+    user root
+    group root usb
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
+on boot
+    setprop sys.audio.hw.usb_dac 0
+    setprop sys.audio.hw.usb_dac_status off
+    setprop sys.audio.hw.usb_dac_available 1
+
+on property:sys.audio.hw.usb_dac=1
+    start n3_usbdac
+
+on property:init.svc.n3_usbdac=stopped
+    start n3_usbdac_restore
+
+service n3_usb_connection /system/bin/sh /system/etc/n3-usb-connection.sh
+    user root
+    group root
+    seclabel u:r:su:s0
+    disabled
+
+on boot
+    start n3_usb_connection

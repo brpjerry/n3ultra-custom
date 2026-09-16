@@ -1,0 +1,13 @@
+service n3_silent_system /system/bin/sh /system/etc/n3-silent-system.sh
+    user root
+    group root
+    seclabel u:r:su:s0
+    disabled
+    oneshot
+
+# Runs after persistent properties load and before boot animation playback.
+on post-fs-data
+    setprop persist.sys.bootanim.play_sound false
+
+on property:sys.boot_completed=1
+    start n3_silent_system

@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <!-- Adapted from FastPEQ; see artwork/fastpeq-LICENSE. Keep all details in the safe area. -->
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.76" android:scaleY="0.76">
+        <path android:pathData="M340,210V812 M512,210V812 M684,210V812"
+            android:strokeColor="#FFFFFF" android:strokeAlpha="0.05" android:strokeWidth="3"/>
+        <path android:pathData="M150,600H874"
+            android:strokeColor="#FFFFFF" android:strokeAlpha="0.13" android:strokeWidth="4"/>
+        <path android:pathData="M150,600 L300,600 C392,600 430,332 512,332 C594,332 632,600 724,600 L874,600" android:strokeAlpha="0.20"
+            android:strokeWidth="60" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="258.6" android:startY="332" android:endX="765.4" android:endY="332" android:type="linear">
+                <item android:offset="0" android:color="#67D3FF"/>
+                <item android:offset="0.5" android:color="#4F8CFF"/>
+                <item android:offset="1" android:color="#7B7BFF"/>
+            </gradient>
+        </aapt:attr>
+        </path>
+        <path android:pathData="M150,600 L300,600 C392,600 430,332 512,332 C594,332 632,600 724,600 L874,600"
+            android:strokeWidth="34" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="258.6" android:startY="332" android:endX="765.4" android:endY="332" android:type="linear">
+                <item android:offset="0" android:color="#67D3FF"/>
+                <item android:offset="0.5" android:color="#4F8CFF"/>
+                <item android:offset="1" android:color="#7B7BFF"/>
+            </gradient>
+        </aapt:attr>
+        </path>
+        <path android:pathData="M543,332 A31,31 0,1 0,481,332 A31,31 0,1 0,543,332Z"
+            android:fillColor="#FFFFFF" android:strokeColor="#2F6FE0" android:strokeWidth="11"/>
+    </group>
+</vector>

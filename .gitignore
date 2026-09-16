@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+/inputs/
+/out/
+/dist/
+*.log
+*.img
+*.apk
+*.pk8
+*.keystore
+*.jks
