@@ -2,7 +2,7 @@
 """Build stock-recovery ZIPs. Default packages verify only and cannot flash."""
 import argparse,json,shlex,subprocess,zipfile,shutil
 from pathlib import Path
-from release import INPUTS, ROOT,VERSION,SIZES,FIXED,STOCK,FACTORY_STOCK,DEVELOPMENT,ABOOT,canonical,sha
+from release import INPUTS, ROOT,VERSION,SIZES,FIXED,STOCK,FACTORY_STOCK,DEVELOPMENT,PREVIOUS_RELEASES,ABOOT,canonical,sha
 from sign_recovery_zip import sign
 from verify_prepared_boot import image,tlv,verify_signature
 
@@ -30,7 +30,9 @@ def main():
   report=json.loads((data.parent/'report.json').read_text());assert sha(data)==report['sparse_sha256'] and report['partition_bytes']==SIZES['userdata'];files['userdata.sparse']=data
  # Explicit pairs prevent mixing a supported system with an unrelated boot.
  baselines=[FACTORY_STOCK,STOCK] if a.kind=='first-install' else [DEVELOPMENT]
- if a.kind=='update':baselines.append(targets)
+ if a.kind=='update':
+  for pair in [*PREVIOUS_RELEASES,targets]:
+   if pair not in baselines:baselines.append(pair)
  for path in a.baseline:
   pair=json.loads(path.read_text());assert set(pair)=={'system','boot'}
   assert all(len(v)==64 and all(c in '0123456789abcdef' for c in v) for v in pair.values())

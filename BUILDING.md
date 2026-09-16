@@ -47,8 +47,8 @@ python3 build.py --inputs ../build-inputs --output ../build-candidate --mode can
 
 The output directory must not already exist. All host installer tests and native DSP tests run before image composition. The script rebuilds the Equalizer, Audio settings/backend, updater, USB receiver, boot helpers, fresh userdata template and recovery installer; checks ext4 metadata/content changes; verifies boot/ZIP signatures; and produces:
 
-- `dist/N3Ultra-11.1.0-first-install-EXPERIMENTAL.zip`
-- `dist/N3Ultra-11.1.0-update-EXPERIMENTAL.zip`
+- `dist/N3Ultra-11.1.1-first-install-EXPERIMENTAL.zip`
+- `dist/N3Ultra-11.1.1-update-EXPERIMENTAL.zip`
 - `dist/N3Ultra-1.40.0-restore-EXPERIMENTAL.zip`
 - `dist/SHA256SUMS` and `dist/build-manifest.json`
 
@@ -63,8 +63,8 @@ python3 build.py --inputs ../build-inputs --output ../unused --verify-inputs-onl
 python3 tools/audit_public.py .
 python3 build.py --inputs ../build-inputs --output ../build-repeat --mode candidate
 (cd ../build-candidate/dist && sha256sum -c SHA256SUMS)
-cmp ../build-candidate/dist/N3Ultra-11.1.0-first-install-EXPERIMENTAL.zip \
-     ../build-repeat/dist/N3Ultra-11.1.0-first-install-EXPERIMENTAL.zip
+cmp ../build-candidate/dist/N3Ultra-11.1.1-first-install-EXPERIMENTAL.zip \
+     ../build-repeat/dist/N3Ultra-11.1.1-first-install-EXPERIMENTAL.zip
 ```
 
 Build logs and intermediate images belong outside the source repository. Distribute only the audited source archive, intended firmware ZIPs, checksums/manifests, user instructions and required third-party materials.
@@ -74,7 +74,7 @@ Build logs and intermediate images belong outside the source repository. Distrib
 After auditing and verifying the build, export only the intended source and locked inputs:
 
 ```sh
-python3 tools/export_source.py ../N3Ultra-11.1.0-source.tar.gz
+python3 tools/export_source.py ../N3Ultra-11.1.1-source.tar.gz
 python3 tools/export_inputs.py --inputs ../build-inputs ../N3Ultra-build-inputs-11.1.0.tar.xz
 ```
 

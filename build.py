@@ -3,6 +3,9 @@
 import argparse, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(ROOT/'tools/n3-updater'))
+from release import VERSION
 
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -45,7 +48,7 @@ def main():
     for name,script in [('backend','build_n3_audio_settings.py'),('equalizer','build_n3_equalizer.py'),('updater','build_n3_updater.py'),('usb','build_n3_usbdac.py'),('data','build_n3_persistent_data.py')]:
         run(name,[py,ROOT/'tools'/script,out/name])
     run('boot',[py,'tools/n3-updater/build_boot.py',out/'boot'])
-    run('system',[py,'tools/n3-updater/build_system.py',out/'updater/SystemUpdater.apk',out/'system','--backend',out/'backend/N3AudioSettings.apk','--equalizer',out/'equalizer/Equalizer.apk','--usb-bridge',out/'usb/n3-usbdac-bridge'])
+    run('system',[py,'tools/n3-updater/build_system.py',out/'updater/SystemUpdater.apk',out/'system','--backend',out/'backend/N3AudioSettings.apk','--equalizer',out/'equalizer/Equalizer.apk','--usb-bridge',out/'usb/n3-usbdac-bridge','--mtp-helper',out/'usb/n3-mtp-storage.jar'])
     target={'system':digest(out/'system/system.img'),'boot':digest(out/'boot/boot-partition.img')}
     (out/'target.json').write_text(json.dumps(target,indent=2)+'\n')
     # Stock OTA boot is shorter than its partition; pad only with zero bytes.
@@ -62,7 +65,7 @@ def main():
         report=json.loads((out/kind/'report.json').read_text());name=report['package']
         shutil.copyfile(out/kind/name,dist/name)
         packages[kind]={'file':name,'sha256':report['sha256'],'bytes':report['bytes'],'writes_enabled':report['writes_enabled'],'hardware_qualified':report['public_release_qualified']}
-    record={'version':'11.1.0','mode':a.mode,'targets':target,'packages':packages,'input_lock_sha256':digest(ROOT/'inputs.lock.json'),'source_files':{str(f.relative_to(ROOT)):digest(f) for f in sorted(ROOT.rglob('*')) if f.is_file() and '__pycache__' not in f.parts and '.git' not in f.parts}}
+    record={'version':VERSION,'mode':a.mode,'targets':target,'packages':packages,'input_lock_sha256':digest(ROOT/'inputs.lock.json'),'source_files':{str(f.relative_to(ROOT)):digest(f) for f in sorted(ROOT.rglob('*')) if f.is_file() and '__pycache__' not in f.parts and '.git' not in f.parts}}
     (dist/'build-manifest.json').write_text(json.dumps(record,indent=2)+'\n')
     (dist/'SHA256SUMS').write_text(''.join(v['sha256']+'  '+v['file']+'\n' for v in packages.values()))
     for name in ['INSTALL.md','LICENSE','THIRD_PARTY.md']:shutil.copyfile(ROOT/name,dist/name)

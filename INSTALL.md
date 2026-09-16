@@ -17,6 +17,12 @@ Open **Settings → System update → Choose firmware ZIP**. Select the compatib
 
 If Android offers more than one System update handler, choose the firmware updater with **Choose firmware ZIP**.
 
+## USB file transfer
+
+Unlock the player, open the USB notification and select **File transfer**. The player appears as an MTP portable device with internal shared storage and microSD, rather than as a USB mass-storage disk. Use **Default USB configuration** in Developer options to select file transfer automatically on future connections.
+
+The ROM gives the system MTP/media service all-files access and a writable view of microSD. This compatibility fix is limited to that system UID; ordinary applications retain their existing storage access.
+
 ## Android 11 → stock firmware
 
 Back up internal files first. Open **Settings → System update → Choose firmware ZIP**, select the paired `restore` ZIP, wait for verification, then choose **Restart and restore**. It installs stock 1.40 and resets internal storage. The microSD and stock bootloader are retained. Wait for the stock home/setup screen.

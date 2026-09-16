@@ -11,6 +11,7 @@ def main():
     p.add_argument('--backend',type=Path,required=True)
     p.add_argument('--equalizer',type=Path,required=True)
     p.add_argument('--usb-bridge',type=Path,required=True)
+    p.add_argument('--mtp-helper',type=Path,required=True)
     a=p.parse_args(); base=INPUTS/'base/system/system.img'
     assert sha(base)==DEVELOPMENT['system']
     out=a.output.resolve(); out.mkdir(parents=True,exist_ok=False)
@@ -26,6 +27,7 @@ def main():
         '/priv-app/N3AudioSettings/N3AudioSettings.apk':a.backend.resolve(),
         '/app/Equalizer/Equalizer.apk':a.equalizer.resolve(),
         '/bin/n3-usbdac-bridge':a.usb_bridge.resolve(),
+        '/framework/n3-mtp-storage.jar':a.mtp_helper.resolve(),
         '/etc/permissions/n3-updater.xml':ROOT/'tools/n3-updater/permissions.xml',
         '/build.prop':prop,
         '/etc/n3-platform/prepare.sh':ROOT/'tools/android11-platform-prepare.sh',
@@ -64,7 +66,7 @@ def main():
     r=run(['debugfs','-w','-f',recipe,image],'edit.log'); assert len(r.stderr.strip().splitlines())==1,r.stderr
     run(['e2fsck','-f','-n',image],'fsck.log'); final=inventory(image,out/'inventory')
     added=set(final)-set(old)
-    assert added=={folder,'/priv-app/N3SystemUpdater/SystemUpdater.apk','/etc/permissions/n3-updater.xml'}
+    assert added=={folder,'/priv-app/N3SystemUpdater/SystemUpdater.apk','/etc/permissions/n3-updater.xml','/framework/n3-mtp-storage.jar'}
     changed=sorted(n for n in old if old[n]!=final[n])
     assert changed==sorted(set(expected)&set(old)),changed
     assert not set(old)-set(final)

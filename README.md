@@ -8,6 +8,7 @@ Android 11 firmware for the **Cayin N3 Ultra**, with a standalone parametric equ
 - Up to 31 effective filters per channel, additive preamps, automatic headroom and click-free configuration changes.
 - Hardware volume with 100 steps; tube/transistor modes, timbre, gain, filter and output controls.
 - USB PCM DAC mode and Gramophone music player.
+- USB MTP file transfer to internal storage and microSD.
 - System notification, alarm, lock, touch and other system sounds disabled to avoid waking the audio hardware. Media playback remains available.
 - First installation from the stock firmware's local updater, updates and stock restoration from the Android 11 updater. No bootloader unlock is required.
 

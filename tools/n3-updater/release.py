@@ -11,7 +11,12 @@ from verify_prepared_boot import image, children, tlv, verify_signature
 from stock_image_manifest import sha
 from build_config import INPUTS, SDK, KEYS, R8
 
-VERSION = '11.1.0'
+VERSION = '11.1.1'
+# Released system/boot pairs accepted for data-preserving updates.
+PREVIOUS_RELEASES = [
+ {'system':'8feec9503288fb6d4792912f38efb942e866be284f8ebc68b8524d061de88270',
+  'boot':'24e94f6d830b629b551479dc4799dc72db2cb658b56c3020bc476ce4a4178a3d'},
+]
 SIZES = {'system':1610612736, 'boot':67108864, 'userdata':11741404672}
 FIXED = {
  'vendor':'17f86c0f622599570177706d6895d47530736c0284220f21c0782c9c57514b8d',
