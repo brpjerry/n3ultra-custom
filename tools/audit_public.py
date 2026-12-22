@@ -4,9 +4,14 @@
 Optional deployment-specific deny terms are read from an external file and are
 never written into the repository or printed in findings. This is a release
 check, not a replacement for manual review of new files and third-party notices.
+
+In a source tree only the source files are read (see source_files.py). In any other
+directory, such as a folder of release files, everything is.
 """
 import argparse,json,re,sys,zipfile
 from pathlib import Path
+sys.dont_write_bytecode=True
+from source_files import is_source_tree,source_files,warn_untracked
 PATTERNS=[
     ('home-directory path',re.compile(rb'/(?:home|Users)/[A-Za-z0-9_.-]+/')),
     ('Windows profile path',re.compile(rb'[A-Za-z]:[\\/](?:Users|Documents and Settings)[\\/][^\s\\/]+')),
@@ -28,11 +33,13 @@ def main():
         for label,pattern in PATTERNS:
             if pattern.search(data):findings.append({'file':name,'reason':label})
         if any(term.lower() in data.lower() for term in deny):findings.append({'file':name,'reason':'external private deny term'})
-    for f in sorted(root.rglob('*')):
-        name=f.relative_to(root).as_posix()
-        if '.git' in f.relative_to(root).parts:continue
+    if is_source_tree(root):files=source_files(root);warn_untracked(root)
+    else:files=sorted(root.rglob('*'))
+    for f in files:
+        name=f.relative_to(root).as_posix();parts=f.relative_to(root).parts
+        if '.git' in parts:continue
         if f.is_symlink():findings.append({'file':name,'reason':'symlink requires explicit review'});continue
-        if f.name in PRIVATE_NAMES or f.suffix in PRIVATE_SUFFIXES:
+        if PRIVATE_NAMES.intersection(parts) or f.suffix in PRIVATE_SUFFIXES:
             findings.append({'file':name,'reason':'private/generated file type'})
         if not f.is_file():continue
         count+=1;scan(name,name.encode())
