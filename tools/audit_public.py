@@ -39,7 +39,7 @@ def main():
         name=f.relative_to(root).as_posix();parts=f.relative_to(root).parts
         if '.git' in parts:continue
         if f.is_symlink():findings.append({'file':name,'reason':'symlink requires explicit review'});continue
-        if PRIVATE_NAMES.intersection(parts) or f.suffix in PRIVATE_SUFFIXES:
+        if PRIVATE_NAMES.intersection(parts) or any(Path(part).suffix in PRIVATE_SUFFIXES for part in parts):
             findings.append({'file':name,'reason':'private/generated file type'})
         if not f.is_file():continue
         count+=1;scan(name,name.encode())

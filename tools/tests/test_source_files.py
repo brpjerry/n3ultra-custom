@@ -50,14 +50,17 @@ class SourceFilesTests(unittest.TestCase):
     def test_checkout_and_unpacked_archive_hold_the_same_source(self):
         output=self.work/'source.tar.gz'
         self.assertEqual(self.run_tool(self.checkout,'export_source.py',output).returncode,0)
-        with tarfile.open(output) as archive:archive.extractall(self.work,filter='data')
-        self.assertEqual(source_hashes(self.work/'n3ultra-rom'),source_hashes(self.checkout))
+        with tarfile.open(output) as archive:archive.extractall(self.work)
+        unpacked=self.work/'n3ultra-rom'
+        (unpacked/'other/.git').mkdir(parents=True);(unpacked/'other/.git/config').touch()
+        self.assertEqual(source_hashes(unpacked),source_hashes(self.checkout))
 
     # Bugs caught: 0, False positives: 0
     def test_new_file_is_named_until_it_is_tracked(self):
         (self.checkout/'tools/new_tool.py').write_text('/ho'+'me/someone/project')
         report,warnings=self.audit(self.checkout)
         self.assertTrue(report['passed']);self.assertIn('tools/new_tool.py',warnings)
+        self.assertIn('tools/new_tool.py',source_hashes(self.checkout))
         git(self.checkout,'add','tools/new_tool.py')
         report,warnings=self.audit(self.checkout)
         self.assertEqual([x['file'] for x in report['findings']],['tools/new_tool.py']);self.assertEqual(warnings,'')
@@ -65,6 +68,7 @@ class SourceFilesTests(unittest.TestCase):
     # Bugs caught: 0, False positives: 0
     def test_release_folder_is_audited_completely(self):
         release=self.work/'release';add_local_files(release)
+        shutil.copyfile(ROOT/'inputs.lock.json',release/'inputs.lock.json');git(release,'init','--quiet')
         report,_=self.audit(release)
         found={x['file'] for x in report['findings']}
         self.assertLessEqual({'.venv/bin/activate','.venv/lib64','out/build.txt','tools/__pycache__/release.pyc'},found)

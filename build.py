@@ -6,13 +6,14 @@ ROOT=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path[:0]=[str(ROOT/'tools/n3-updater'),str(ROOT/'tools')]
 from release import VERSION
-from source_files import source_files,warn_untracked
+from source_files import source_files,untracked_files,warn_untracked
 
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 def source_hashes(root):
-    return {f.relative_to(root).as_posix():digest(f) for f in source_files(root)}
+    # The build also compiles a new file that is not tracked yet, so the manifest names it.
+    return {f.relative_to(root).as_posix():digest(f) for f in sorted(source_files(root)+untracked_files(root)) if f.is_file()}
 
 def verify_inputs(inputs):
     lock=json.loads((ROOT/'inputs.lock.json').read_text())
