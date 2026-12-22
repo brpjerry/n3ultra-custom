@@ -6,14 +6,19 @@ ROOT=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
 sys.path[:0]=[str(ROOT/'tools/n3-updater'),str(ROOT/'tools')]
 from release import VERSION
-from source_files import source_files,untracked_files,warn_untracked
+from source_files import source_files
 
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 def source_hashes(root):
-    # The build also compiles a new file that is not tracked yet, so the manifest names it.
-    return {f.relative_to(root).as_posix():digest(f) for f in sorted(source_files(root)+untracked_files(root)) if f.is_file()}
+    return {f.relative_to(root).as_posix():digest(f) for f in source_files(root)}
+
+def unpublished_inputs(root):
+    """Files the component builders could pick up although the source export leaves them out."""
+    published=set(source_files(root))
+    return [f.relative_to(root).as_posix() for folder in ['device','tools'] for f in sorted((root/folder).rglob('*'))
+            if (f.is_symlink() or f.is_file()) and '__pycache__' not in f.relative_to(root).parts and f not in published]
 
 def verify_inputs(inputs):
     lock=json.loads((ROOT/'inputs.lock.json').read_text())
@@ -38,7 +43,9 @@ def main():
     if a.verify_inputs_only:print('All pinned inputs verified.');return
     for tool in ['python3','java','javac','clang','ld.lld','cmake','ninja','debugfs','e2fsck','mke2fs','openssl','cp']:
         if shutil.which(tool) is None:p.error('Missing dependency: '+tool)
-    sources=source_hashes(ROOT);warn_untracked(ROOT)
+    extra=unpublished_inputs(ROOT)
+    if extra:p.error('Not tracked by Git, so the published source would lack them. Add or move away: '+', '.join(extra))
+    sources=source_hashes(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     env=dict(os.environ,N3_INPUTS=str(inputs),PYTHONDONTWRITEBYTECODE='1',LC_ALL='C',TZ='UTC',SOURCE_DATE_EPOCH='1731024000')
     def run(name,args):

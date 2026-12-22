@@ -1,7 +1,7 @@
 """List the files that belong to the source, without local files such as a virtual environment.
 
-The audit and the source export read exactly this list. The build manifest adds files
-that Git does not track yet, because the build compiles those as well.
+The audit, the source export and the build manifest all use this list, so what is
+checked, published and hashed is always the same set of files.
 """
 import subprocess,sys
 # An unpacked source archive has no Git data to ask, so its local files are known by name.
@@ -25,10 +25,8 @@ def source_files(root):
             if parts[0] not in LOCAL_DIRECTORIES and not {'.git','__pycache__'}.intersection(parts):files.append(f)
     return [f for f in files if f.is_symlink() or f.is_file()]
 
-def untracked_files(root):
-    """Files that are neither tracked nor ignored, such as a new source file before git add."""
-    return git_files(root,'--others','--exclude-standard') if (root/'.git').exists() else []
-
 def warn_untracked(root):
-    for f in untracked_files(root):
+    """Name files that are neither tracked nor ignored, so a new source file is not left out unnoticed."""
+    if not (root/'.git').exists():return
+    for f in git_files(root,'--others','--exclude-standard'):
         print('Warning: not tracked by Git, so left out of the audit and export:',f.relative_to(root).as_posix(),file=sys.stderr)

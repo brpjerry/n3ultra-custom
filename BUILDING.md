@@ -22,7 +22,7 @@ python3 -m venv .venv
 python3 -m pip install -r requirements.txt
 ```
 
-The `.venv` folder stays local: the audit, the source export and the build manifest only cover source files. In a Git checkout the audit and the export read the tracked files and warn about files that are neither tracked nor ignored, so `git add` a new source file before auditing or exporting. The manifest lists such a new file too, because the build already compiles it. In an unpacked source archive, `.venv`, `inputs`, `out`, `dist` and `__pycache__` are left out.
+The `.venv` folder stays local: the audit, the source export and the build manifest only cover source files. In a Git checkout those are the tracked files, so `git add` a new source file before building, auditing or exporting. The audit and the export warn about files that are neither tracked nor ignored, and the build stops when one of its source folders, `device` or `tools`, holds a file that Git does not track. In an unpacked source archive, `.venv`, `inputs`, `out`, `dist` and `__pycache__` are left out.
 
 Host compiler and e2fsprogs versions affect output bytes. The release's toolchain fingerprint is recorded separately from source and input hashes; matching source/input hashes alone is not proof of reproducibility across different compiler versions.
 
