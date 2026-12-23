@@ -6,6 +6,8 @@
  *                   controller stops the bridge.
  * STAND_IN_FAIL     Space-separated kind:first:last:error, e.g. write:9:9:-899.
  *                   Calls of each kind (open, prefill, start, write) count from 1.
+ *                   write:9:9:1 takes no audio until its timeout, and usb:9:9:1
+ *                   is a moment without a packet from the computer.
  * Events go to stderr, one per line; the bridge's own log stays on stdout. */
 #include <signal.h>
 #include <stdio.h>
@@ -35,7 +37,7 @@ int usb_ioctl(int fd,unsigned long request,int *out){
     if(fd!=1000)abort();
     if(request==1){out[0]=1;out[1]=RATE;out[2]=32;return 0;}
     if(!packets)raise(SIGTERM);
-    out[0]=packets>0;return 0;
+    out[0]=packets>0&&!failures("usb");return 0;
 }
 /* Every sample holds the number of its frame, so a lost or repeated one shows. */
 long usb_read(int fd,void *data,unsigned long size){
@@ -73,6 +75,7 @@ int AAudioStream_getXRunCount(Stream *s){(void)s;return 0;}
  * that never started was not heard, so the next one has to get it again. */
 int AAudioStream_write(Stream *s,const void *data,int count,long timeout){
     const float *pcm=data;int error=s->failed?s->failed:failures(s->started?"write":"prefill");
+    if(error>0){nanoseconds+=timeout;return 0;}
     if(error){s->failed=error;return error;}
     if(!s->started&&timeout)abort();
     if(count>200)count=200; /* Partial writes are normal. */
