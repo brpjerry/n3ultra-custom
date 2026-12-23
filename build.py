@@ -55,6 +55,7 @@ def main():
         if result.returncode:raise SystemExit('Failed: '+name+'; see build log')
     py=sys.executable
     run('updater-tests',[py,'-m','unittest','discover','-s','tools/n3-updater/tests','-v'])
+    run('usb-tests',[py,'tools/tests/test_usbdac_bridge.py','-v'])
     run('dsp-configure',['cmake','-S','tools/n3-dsp','-B',out/'dsp','-G','Ninja'])
     run('dsp-build',['cmake','--build',out/'dsp','--parallel','4'])
     run('dsp-tests',['ctest','--test-dir',out/'dsp','--output-on-failure'])

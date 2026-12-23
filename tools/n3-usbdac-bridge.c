@@ -31,6 +31,10 @@ extern int AAudioStream_close(Stream *), AAudioStream_getSampleRate(Stream *);
 extern int AAudioStream_getChannelCount(Stream *), AAudioStream_getFormat(Stream *);
 extern int AAudioStream_write(Stream *,const void *,int,i64);
 extern int AAudioStream_getXRunCount(Stream *);
+enum { DISCONNECTED=-899 }; /* AAUDIO_ERROR_DISCONNECTED */
+/* Android can still be switching outputs during the first attempts. After this
+ * many reopens without STABLE_MS of sound, the output is really gone. */
+enum { REOPEN_LIMIT=10, REOPEN_DELAY_US=200000, STABLE_MS=2000 };
 static volatile int running=1;
 static int service_mode=0;
 static void status(const char *value){if(service_mode)__system_property_set("sys.audio.hw.usb_dac_status",value);fflush(0);}
@@ -52,6 +56,16 @@ static int start(Stream **stream,int rate){
     if(AAudioStream_getChannelCount(*stream)!=2||AAudioStream_getFormat(*stream)!=2){release(stream);return -1;}
     return 0;
 }
+/* Open a stream, fill it with the first frames and start it. Returns the frames
+ * it took, or a negative AAudio error. */
+static int begin(Stream **stream,int rate,const float *pcm,int count){
+    int r=start(stream,rate);if(r){printf("AAUDIO_OPEN_FAILED=%d\n",r);return r<0?r:-1;}
+    int done=AAudioStream_write(*stream,pcm,count,0);
+    if(done<0){printf("AAUDIO_PREFILL_FAILED=%d\n",done);return done;}
+    r=AAudioStream_requestStart(*stream);
+    if(r){printf("AAUDIO_START_FAILED=%d\n",r);return r<0?r:-1;}
+    status("playing");return done;
+}
 int main(int argc,char **argv,char **env){
     (void)env;int capture=argc>1&&argv[1][0]=='c';
     service_mode=argc>1&&argv[1][0]=='s';
@@ -60,7 +74,7 @@ int main(int argc,char **argv,char **env){
     int fd=open("/dev/uac_sa",0);if(fd<0){printf("OPEN_FAILED\n");status("error");return 1;}
     int out=-1;if(capture){out=open("/data/local/tmp/n3-usbdac-capture.raw",1|64|512,0600);if(out<0){close(fd);return 1;}}
     Stream *stream=0;int samples[2048];float pcm[2048];int rate=0,bits=0,format=0,error=0;
-    long total=0,frames=0,packets=0,empty=0; i64 deadline=now()+seconds*1000,last_data=now();
+    long total=0,frames=0,packets=0,empty=0; i64 deadline=now()+seconds*1000,last_data=now(),opened=0;int reopens=0;
     printf("N3_USB_BRIDGE_BEGIN capture=%d seconds=%d\n",capture,seconds);status("waiting");
     while(running&&(seconds==0||now()<deadline)){
         int state=0,p[16]={0};
@@ -91,21 +105,23 @@ int main(int argc,char **argv,char **env){
             if(i&&marker==((unsigned)samples[i-2]>>24))dop=0;
         }
         if(dop){release(&stream);status("unsupported");continue;}
-        int fresh=!stream;
-        if(fresh){int r=start(&stream,rate);if(r){printf("AAUDIO_OPEN_FAILED=%d\n",r);error=1;break;}}
         for(long i=0;i<n/4;i++)pcm[i]=(float)samples[i]*(1.0f/2147483648.0f);
         int done=0,count=(int)n/8;
-        if(fresh){
-            int r=AAudioStream_write(stream,pcm,count,0);
-            if(r<0){printf("AAUDIO_PREFILL_FAILED=%d\n",r);error=1;break;}
-            done=r;frames+=r;
-            r=AAudioStream_requestStart(stream);
-            if(r){printf("AAUDIO_START_FAILED=%d\n",r);error=1;break;}
-            status("playing");
-        }
         while(running&&done<count){
-            int r=AAudioStream_write(stream,pcm+done*2,count-done,100000000);
-            if(r<0){printf("AAUDIO_WRITE_FAILED=%d\n",r);error=1;break;}
+            int r;
+            if(!stream){r=begin(&stream,rate,pcm+done*2,count-done);opened=now();}
+            else{
+                r=AAudioStream_write(stream,pcm+done*2,count-done,100000000);
+                if(r<0)printf("AAUDIO_WRITE_FAILED=%d\n",r);
+                else if(reopens&&now()-opened>STABLE_MS)reopens=0;
+            }
+            if(r<0){
+                /* Android disconnects the stream when the output changes, such as
+                 * plugging in headphones. A new stream plays on the new output. */
+                if((r!=DISCONNECTED&&!reopens)||reopens==REOPEN_LIMIT){error=1;break;}
+                release(&stream);if(reopens++)usleep(REOPEN_DELAY_US);
+                printf("AAUDIO_REOPEN attempt=%d reason=%d\n",reopens,r);fflush(0);continue;
+            }
             if(r==0){if(seconds&&now()>=deadline){running=0;break;}continue;}
             done+=r;frames+=r;
         }
@@ -115,8 +131,10 @@ int main(int argc,char **argv,char **env){
     printf("N3_USB_BRIDGE_END bytes=%ld frames=%ld packets=%ld empty=%ld error=%d\n",total,frames,packets,empty,error);
     status(error?"error":"off");return error;
 }
+#ifndef HOST_TEST
 typedef void (*Init)(void);
 static Init empty[]={ (Init)-1,0 };
 static void *structors[]={empty,empty,empty};
 __attribute__((noreturn)) void entry(void *args){__libc_init(args,0,main,structors);for(;;){}}
 __attribute__((naked,noreturn)) void _start(void){__asm__ volatile("mov x0, sp\nbl entry\nb .");}
+#endif
