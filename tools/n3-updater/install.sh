@@ -77,11 +77,9 @@ if [ -f "$journal" ]; then
   # An interrupted install can leave firmware that matches no known pair. Only a
   # stock restore may take over: it rewrites system, internal storage and boot in
   # full, so it needs nothing the unfinished install left behind.
-  case "$KIND:$old_stage" in
-   restore:started|restore:system|restore:data) REPLACE_UNFINISHED=1;;
-   restore:*) fail 'Invalid installation journal';;
-   *) fail 'A different installation is incomplete. Retry its original ZIP or use the restore ZIP.';;
-  esac
+  case "$old_stage" in started|system|data) ;; *) fail 'Invalid installation journal';; esac
+  [ "$KIND" = restore ] || fail 'A different installation is incomplete. Retry its original ZIP or use the restore ZIP.'
+  REPLACE_UNFINISHED=1
  fi
 fi
 system_now=$(hash "$part/system"); boot_now=$(hash "$part/boot")
@@ -104,10 +102,18 @@ LOCKED=1
 # A failed/interrupted install is retried with the original signed microSD ZIP;
 # cached payloads alone never authorize a new invocation.
 payload_cache=/cache/n3-update/payload-$MANIFEST_SHA
+# Only the run that cached payloads reads them. Also remove those an interrupted
+# run left behind, or they could take the space a later installation needs.
+clear_payload_caches() {
+ for old_cache in /cache/n3-update/payload-*; do
+  [ -d "$old_cache" ] || continue
+  "$BB" rm -f "$old_cache/boot.img" "$old_cache/userdata.sparse" "$old_cache/boot.img.tmp" "$old_cache/userdata.sparse.tmp" && "$BB" rmdir "$old_cache" || true
+ done
+}
 if [ "$INTERNAL" = 1 ] && [ "$KIND" != update ]; then
  [ "$DATA_FILE_BYTES" -gt 0 ] && [ "$DATA_FILE_BYTES" -le 16777216 ] || fail 'Unsupported data payload size'
+ clear_payload_caches
  "$BB" mkdir -p "$payload_cache" || fail 'Cannot create payload cache'
- "$BB" rm -f "$payload_cache/boot.img" "$payload_cache/userdata.sparse" "$payload_cache/boot.img.tmp" "$payload_cache/userdata.sparse.tmp"
  available=$("$BB" df -Pk /cache | "$BB" tail -n 1 | "$BB" awk '{print $4}')
  case "$available" in ''|*[!0-9]*) fail 'Cannot read free cache space';; esac
  [ "$available" -ge "$(( (BOOT_BYTES + DATA_FILE_BYTES + 1023) / 1024 + 16384 ))" ] || fail 'Insufficient cache space for internal installation'
@@ -169,9 +175,6 @@ if [ "$boot_now" != "$BOOT_SHA" ]; then
  [ "$(hash "$part/boot")" = "$BOOT_SHA" ] || fail 'Boot readback failed'
 fi
 record complete
-if [ "$PAYLOAD_CACHE" = 1 ]; then
- "$BB" rm -f "$payload_cache/boot.img" "$payload_cache/userdata.sparse"
- "$BB" rmdir "$payload_cache"
- "$IO" sync /cache/n3-update || fail 'Cannot flush payload cache cleanup'
-fi
+clear_payload_caches
+if [ "$PAYLOAD_CACHE" = 1 ]; then "$IO" sync /cache/n3-update || fail 'Cannot flush payload cache cleanup'; fi
 say 'Installation verified. Choose Reboot system now.'

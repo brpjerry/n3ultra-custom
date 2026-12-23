@@ -57,8 +57,9 @@ r=Path(__file__).parent;data=str(r/'data');cache=str(r/'cache');mounts=r/'mounts
 if a[0]=='id': print('0');sys.exit(0)
 if a[0]=='df':
  if '-Pk' not in a:sys.exit('BusyBox wraps long device paths without POSIX format')
+ full=(r/'cache-full').exists() or (r/'cache-fits-one-package').exists() and any((r/'cache/n3-update').glob('payload-*/*'))
  print('Filesystem 1K-blocks Used Available Use% Mounted on')
- print('fixture 1048576 0 '+('0' if (r/'cache-full').exists() else '1048576')+' 0% '+cache);sys.exit(0)
+ print('fixture 1048576 0 '+('0' if full else '1048576')+' 0% '+cache);sys.exit(0)
 if a[0]=='head' and (r/'cache-short-write').exists():
  sys.stdout.buffer.write(sys.stdin.buffer.read(1));sys.exit(1)
 if a[0] in ['mount','umount']:
@@ -151,6 +152,7 @@ sys.exit(subprocess.call(command))
   self.assertEqual((self.parts/'system').read_bytes(),b'K'*4096);self.assertEqual((self.parts/'boot').read_bytes(),b'k'*4096)
   self.assertEqual(set((self.parts/'userdata').read_bytes()),{0})
   self.assertEqual(self.journal(self.state()),[self.constants['MANIFEST_SHA'],'complete','restore',self.constants['VERSION'],''])
+ def assert_no_cached_payloads(self):self.assertFalse(list((self.cache/'n3-update').glob('payload-*')))
  # The unfinished installs a restore must get out of: package, installed firmware, source.
  UNFINISHED={
   'update':(('update','update',b'T',b'B',[(b's',b'b')]),(b's',b'b'),{}),
@@ -234,7 +236,7 @@ sys.exit(subprocess.call(command))
   for name in self.UNFINISHED:
    for step,state in self.interrupted_install(name):
     with self.subTest(install=name,step=step):
-     self.power_cut(state);self.stock_restore();self.assert_ok(self.run_install());self.assert_stock()
+     self.power_cut(state);self.stock_restore();self.assert_ok(self.run_install());self.assert_stock();self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
  def test_other_versions_are_refused_after_an_install_interrupted_at_any_step(self):
   for name in self.UNFINISHED:
@@ -255,20 +257,30 @@ sys.exit(subprocess.call(command))
     with self.subTest(restore=step,**run):
      # The retry reads the microSD copy: resetting userdata erased an internal one.
      self.power_cut(state);self.assert_ok(self.run_install());self.assert_stock()
+     # After a cut between the completed journal and the cleanup, the next internal
+     # install removes the payloads: a retry has nothing left to do.
+     if self.journal(state)[1]!='complete':self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
  def test_restore_over_an_unfinished_install_keeps_every_other_check(self):
-  states=[state for step,state in self.interrupted_install('update') if 'halfway' in step];self.stock_restore();good=dict(self.constants)
+  states=[(step,state) for step,state in self.interrupted_install('update') if 'halfway' in step];self.stock_restore();good=dict(self.constants)
   checks={'vendor':{'VENDOR_SHA':'0'*64},'recovery':{'RECOVERY_SHA':'0'*64},'bootloader':{'ABOOT_HASHES':'0'*64},'partition size':{'SYSTEM_BYTES':8192},'manifest':{'MANIFEST_SHA':'0'*64}}
-  for state in states:
+  for step,state in states:
    for name,change in checks.items():
-    with self.subTest(check=name):
+    with self.subTest(step=step,check=name):
      self.power_cut(state);self.constants=dict(good,**change)
      self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state)
    self.constants=dict(good)
-   with self.subTest(check='payload'):self.power_cut(state);self.assertNotEqual(self.run_install(corrupt=True).returncode,0);self.assertEqual(self.state(),state)
-   with self.subTest(check='preflight only'):self.constants['INSTALL_ENABLED']=0;self.assert_ok(self.run_install());self.assertEqual(self.state(),state)
-   with self.subTest(check='battery'):
-    self.constants=dict(good);(self.r/'battery').write_text('49');self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state);(self.r/'battery').write_text('90')
+   with self.subTest(step=step,check='payload'):self.power_cut(state);self.assertNotEqual(self.run_install(corrupt=True).returncode,0);self.assertEqual(self.state(),state)
+   with self.subTest(step=step,check='preflight only'):self.constants['INSTALL_ENABLED']=0;self.assert_ok(self.run_install());self.assertEqual(self.state(),state)
+   with self.subTest(step=step,check='battery'):
+    self.constants=dict(good);(self.r/'battery').write_text('49')
+    try:self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state)
+    finally:(self.r/'battery').write_text('90')
+ # Bugs caught: 0, False positives: 0
+ def test_payloads_cached_by_an_interrupted_install_do_not_block_an_internal_restore(self):
+  step,state=self.interrupted_install('internal first install')[0]
+  self.assertTrue(any('/payload-' in name for name in state));self.power_cut(state)
+  (self.r/'cache-fits-one-package').touch();self.stock_restore();self.assert_ok(self.run_install(internal=True));self.assert_stock();self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
  def test_restore_refuses_unknown_firmware_without_an_unfinished_install(self):
   self.stock_restore();journal=self.cache/'n3-update/journal';journal.parent.mkdir()
