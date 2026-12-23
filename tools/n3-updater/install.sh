@@ -15,7 +15,7 @@ LOCKED=0
 PAYLOAD_CACHE=0
 SOURCE_INVALID=0
 say() { printf 'ui_print %s\nui_print\n' "$*" >&"$UI"; }
-fail() { say "ERROR: $*"; say 'Keep the ZIP. Return to recovery to retry or restore.'; exit 1; }
+fail() { say "ERROR: $*"; say 'Keep the ZIP. Return to recovery to retry it or to use the restore ZIP.'; exit 1; }
 hash() { "$BB" sha256sum "$1" | "$BB" cut -d ' ' -f 1; }
 extract() {
  if [ "$PAYLOAD_CACHE" = 1 ]; then
@@ -68,15 +68,24 @@ fi
 "$BB" grep -q ' /cache ' /proc/mounts || "$BB" mount -t ext4 "$part/cache" /cache || fail 'Cannot mount cache'
 journal=/cache/n3-update/journal
 stage=none
+REPLACE_UNFINISHED=0
 if [ -f "$journal" ]; then
  old_id=$("$BB" sed -n '1p' "$journal"); old_stage=$("$BB" sed -n '2p' "$journal")
  if [ "$old_id" = "$MANIFEST_SHA" ]; then
   case "$old_stage" in started|system|data|complete) stage=$old_stage;; *) fail 'Invalid installation journal';; esac
- elif [ "$old_stage" != complete ]; then fail 'A different installation is incomplete. Retry its original ZIP first.'
+ elif [ "$old_stage" != complete ]; then
+  # An interrupted install can leave firmware that matches no known pair. Only a
+  # stock restore may take over: it rewrites system, internal storage and boot in
+  # full, so it needs nothing the unfinished install left behind.
+  case "$KIND:$old_stage" in
+   restore:started|restore:system|restore:data) REPLACE_UNFINISHED=1;;
+   restore:*) fail 'Invalid installation journal';;
+   *) fail 'A different installation is incomplete. Retry its original ZIP or use the restore ZIP.';;
+  esac
  fi
 fi
 system_now=$(hash "$part/system"); boot_now=$(hash "$part/boot")
-if [ "$stage" = none ]; then
+if [ "$stage" = none ] && [ "$REPLACE_UNFINISHED" = 0 ]; then
  case " $BASE_PAIRS " in *" $system_now:$boot_now "*) ;; *) fail 'This package does not support the installed firmware';; esac
 elif [ "$stage" = complete ]; then
  [ "$system_now" = "$SYSTEM_SHA" ] && [ "$boot_now" = "$BOOT_SHA" ] || fail 'Completed installation has changed'
@@ -85,6 +94,7 @@ fi
 # Preflight packages deliberately cannot reach a write.
 if [ "$INSTALL_ENABLED" != 1 ]; then say 'Preflight passed. No firmware was written.'; exit 0; fi
 say "$TITLE"
+if [ "$REPLACE_UNFINISHED" = 1 ]; then say 'Replacing the unfinished installation.'; fi
 "$BB" mkdir -p /cache/n3-update
 # Serialize recovery invocations. A reboot removes this tmpfs lock.
 "$BB" mkdir /tmp/n3-install-lock || fail 'Another installer is running'

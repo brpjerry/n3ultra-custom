@@ -12,6 +12,6 @@ final class InstallResult {
    return "Update did not complete. Select the original update ZIP to retry.";
   if(!valid)return null;
   return lines[1].equals("complete")?"Installed successfully: "+lines[3]
-    :"Previous installation stopped at "+lines[1]+". Retry the original ZIP in recovery.";
+    :"Previous installation stopped at "+lines[1]+". Retry the original ZIP in recovery, or use the restore ZIP to return to stock.";
  }
 }
