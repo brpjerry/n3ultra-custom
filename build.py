@@ -4,11 +4,21 @@ import argparse, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 sys.dont_write_bytecode=True
-sys.path.insert(0,str(ROOT/'tools/n3-updater'))
+sys.path[:0]=[str(ROOT/'tools/n3-updater'),str(ROOT/'tools')]
 from release import VERSION
+from source_files import source_files
 
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def source_hashes(root):
+    return {f.relative_to(root).as_posix():digest(f) for f in source_files(root)}
+
+def unpublished_inputs(root):
+    """Files the component builders could pick up although the source export leaves them out."""
+    published=set(source_files(root))
+    return [f.relative_to(root).as_posix() for folder in ['device','tools'] for f in sorted((root/folder).rglob('*'))
+            if (f.is_symlink() or f.is_file()) and '__pycache__' not in f.relative_to(root).parts and f not in published]
 
 def verify_inputs(inputs):
     lock=json.loads((ROOT/'inputs.lock.json').read_text())
@@ -33,6 +43,9 @@ def main():
     if a.verify_inputs_only:print('All pinned inputs verified.');return
     for tool in ['python3','java','javac','clang','ld.lld','cmake','ninja','debugfs','e2fsck','mke2fs','openssl','cp']:
         if shutil.which(tool) is None:p.error('Missing dependency: '+tool)
+    extra=unpublished_inputs(ROOT)
+    if extra:p.error('Not tracked by Git, so the published source would lack them. Add or move away: '+', '.join(extra))
+    sources=source_hashes(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     env=dict(os.environ,N3_INPUTS=str(inputs),PYTHONDONTWRITEBYTECODE='1',LC_ALL='C',TZ='UTC',SOURCE_DATE_EPOCH='1731024000')
     def run(name,args):
@@ -65,7 +78,7 @@ def main():
         report=json.loads((out/kind/'report.json').read_text());name=report['package']
         shutil.copyfile(out/kind/name,dist/name)
         packages[kind]={'file':name,'sha256':report['sha256'],'bytes':report['bytes'],'writes_enabled':report['writes_enabled'],'hardware_qualified':report['public_release_qualified']}
-    record={'version':VERSION,'mode':a.mode,'targets':target,'packages':packages,'input_lock_sha256':digest(ROOT/'inputs.lock.json'),'source_files':{str(f.relative_to(ROOT)):digest(f) for f in sorted(ROOT.rglob('*')) if f.is_file() and '__pycache__' not in f.parts and '.git' not in f.parts}}
+    record={'version':VERSION,'mode':a.mode,'targets':target,'packages':packages,'input_lock_sha256':digest(ROOT/'inputs.lock.json'),'source_files':sources}
     (dist/'build-manifest.json').write_text(json.dumps(record,indent=2)+'\n')
     (dist/'SHA256SUMS').write_text(''.join(v['sha256']+'  '+v['file']+'\n' for v in packages.values()))
     for name in ['INSTALL.md','LICENSE','THIRD_PARTY.md']:shutil.copyfile(ROOT/name,dist/name)
