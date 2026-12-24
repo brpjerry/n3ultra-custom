@@ -55,7 +55,7 @@ The output directory must not already exist. All host installer tests, USB DAC b
 - `dist/N3Ultra-1.40.0-restore-EXPERIMENTAL.zip`
 - `dist/SHA256SUMS` and `dist/build-manifest.json`
 
-Use first-install only from stock. The paired restore ZIP accepts the generated release's exact system/boot pair. Update packages accept the explicitly listed baseline pairs; they are not universal updates for arbitrary ports.
+Use first-install only from stock. The restore ZIP is paired with the generated release, but installs over any system and boot image, because it may be the only way back from an interrupted installation. All its other checks still apply. Update packages accept the explicitly listed baseline pairs; they are not universal updates for arbitrary ports.
 
 Without `--mode candidate`, packages are **PREFLIGHT-ONLY** and cannot write firmware. A fully qualified package requires evidence matching every installer input; the lower-level builder supports `--qualification`. Do not convert a candidate into a qualified release by renaming it or inventing qualification results.
 
