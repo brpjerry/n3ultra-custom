@@ -30,7 +30,7 @@ This is a reproducible firmware composition project, not a complete source build
 - USB DAC mode supports PCM through that playback path; native DSD/DoP output is unsupported.
 - Wi-Fi behavior depends on the retained vendor implementation. Bluetooth and external USB output coverage is incomplete.
 - This is an Android 11 userdebug-based port with development root access and unencrypted internal storage. It retains public AOSP test signing identities for compatibility. It is not a hardened or vendor-supported security build.
-- The exact stock 1.40 firmware baseline and original recovery/vendor partitions are required. The installer validates these before writing.
+- The exact stock 1.40 firmware baseline and original recovery/vendor partitions are required. The installer validates these before writing; only the restore ZIP accepts any installed system and boot image.
 
 ## Source layout
 

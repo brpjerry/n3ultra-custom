@@ -74,16 +74,18 @@ if [ -f "$journal" ]; then
  if [ "$old_id" = "$MANIFEST_SHA" ]; then
   case "$old_stage" in started|system|data|complete) stage=$old_stage;; *) fail 'Invalid installation journal';; esac
  elif [ "$old_stage" != complete ]; then
-  # An interrupted install can leave firmware that matches no known pair. Only a
-  # stock restore may take over: it rewrites system, internal storage and boot in
-  # full, so it needs nothing the unfinished install left behind.
+  # Only a stock restore may take over an unfinished install.
   case "$old_stage" in started|system|data) ;; *) fail 'Invalid installation journal';; esac
   [ "$KIND" = restore ] || fail 'A different installation is incomplete. Retry its original ZIP or use the restore ZIP.'
   REPLACE_UNFINISHED=1
  fi
 fi
 system_now=$(hash "$part/system"); boot_now=$(hash "$part/boot")
-if [ "$stage" = none ] && [ "$REPLACE_UNFINISHED" = 0 ]; then
+# An interrupted install can leave firmware that matches no known pair, and a cache
+# wipe removes the record of it. A stock restore is then the only way back. It may
+# skip this check, and only this one, because it brings complete system and boot
+# images and a fresh data layout, and needs nothing that is on the player.
+if [ "$stage" = none ] && [ "$KIND" != restore ]; then
  case " $BASE_PAIRS " in *" $system_now:$boot_now "*) ;; *) fail 'This package does not support the installed firmware';; esac
 elif [ "$stage" = complete ]; then
  [ "$system_now" = "$SYSTEM_SHA" ] && [ "$boot_now" = "$BOOT_SHA" ] || fail 'Completed installation has changed'

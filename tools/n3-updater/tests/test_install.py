@@ -39,13 +39,19 @@ class InstallTests(unittest.TestCase):
   helper=self.io
   # Use the pinned shell's actual streaming ZIP reader, not host unzip (which
   # requires seeking and does not accept a ZIP on stdin).
-  realbb=self.r/'real-busybox'
+  realbb=self.r/'busybox-real'
   with zipfile.ZipFile(INPUTS / 'Magisk-v30.7.apk') as z:realbb.write_bytes(z.read('lib/x86_64/libbusybox.so'))
   realbb.chmod(0o755)
-  # Only commands the adapter changes start Python; a run needs dozens of others.
+  # Only commands the adapter changes start Python; a run needs dozens of others,
+  # and the tests that cut the power need hundreds of runs.
   bb=self.r/'busybox';bb.write_text('''#!/bin/sh
 PATH=/usr/bin:/bin
-case "$1" in id|df|head|mount|umount|unzip|mkdir|mv|rm|rmdir) exec "$0-adapter" "$@";; esac
+case "$1" in
+ id) echo 0; exit;;
+ unzip) exec "${0%/*}/busybox-real" "$@";;
+ df|head|mount|umount) exec "$0-adapter" "$@";;
+ mkdir|mv|rm|rmdir) [ ! -e "${0%/*}/cuts" ] || exec "$0-adapter" "$@";;
+esac
 exec "$@"
 ''');bb.chmod(0o755)
   adapter=self.r/'busybox-adapter';adapter.write_text('''#!/usr/bin/python3 -IS
@@ -54,7 +60,6 @@ from pathlib import Path
 os.environ['PATH']='/usr/bin:/bin'
 a=sys.argv[1:]
 r=Path(__file__).parent;data=str(r/'data');cache=str(r/'cache');mounts=r/'mounts'
-if a[0]=='id': print('0');sys.exit(0)
 if a[0]=='df':
  if '-Pk' not in a:sys.exit('BusyBox wraps long device paths without POSIX format')
  full=(r/'cache-full').exists() or (r/'cache-fits-one-package').exists() and any((r/'cache/n3-update').glob('payload-*/*'))
@@ -68,9 +73,8 @@ if a[0] in ['mount','umount']:
  lines=[line for line in mounts.read_text().splitlines() if line.split()[1]!=target]
  if a[0]=='mount':lines.append('fixture '+target+' ext4 rw 0 0')
  mounts.write_text('\\n'.join(lines)+'\\n');sys.exit(0)
-if a[0]=='unzip':os.execv(str(r/'real-busybox'),['busybox']+a)
 '''+RECORDER+'''
-if a[0] in ['mkdir','mv','rm','rmdir'] and (r/'cuts').exists():recorded(a[0],None,a)
+if a[0] in ['mkdir','mv','rm','rmdir']:recorded(a[0],None,a)
 sys.exit(subprocess.call(a))
 ''');adapter.chmod(0o755)
   # Only a recorded run uses this in place of the real helper.
@@ -94,7 +98,7 @@ sys.exit(subprocess.call(command))
   self.constants={'MANIFEST_SHA':hashlib.sha256(self.manifest).hexdigest(),'KIND':'update','VERSION':'11.1.0','TITLE':'Test','INSTALL_ENABLED':1,'SYSTEM_SHA':hashlib.sha256(self.target).hexdigest(),'BOOT_SHA':hashlib.sha256(self.boot).hexdigest(),'SYSTEM_BYTES':4096,'BOOT_BYTES':4096,'DATA_BYTES':4096,'DATA_SHA':hashlib.sha256(self.sparse).hexdigest(),'VENDOR_SHA':self.original['vendor'],'RECOVERY_SHA':self.original['recovery'],'ABOOT_HASHES':self.original['aboot'],'BASE_PAIRS':self.original['system']+':'+self.original['boot']}
   self.pristine=(self.state(),self.sparse,dict(self.constants))
  def tearDown(self):self.tmp.cleanup()
- def run_install(self,corrupt=False,internal=False):
+ def run_install(self,corrupt=None,internal=False):
   if internal and self.constants['KIND']!='update':
    # The ZIP itself occupies userdata. Formatting must erase its source bytes,
    # and the subsequent sparse readback and boot write must use cached files.
@@ -103,7 +107,7 @@ sys.exit(subprocess.call(command))
   self.constants['DATA_SHA']=hashlib.sha256(self.sparse).hexdigest()
   (self.r/'constants').write_text(''.join(k+'='+shlex.quote(str(v))+'\n' for k,v in self.constants.items()))
   with zipfile.ZipFile(self.zip,'w') as z:
-   z.writestr('installer/manifest.json',self.manifest);z.writestr('system.img',b'bad' if corrupt else self.target);z.writestr('boot.img',self.boot);z.writestr('userdata.sparse',self.sparse)
+   for name,content in {'installer/manifest.json':self.manifest,'system.img':self.target,'boot.img':self.boot,'userdata.sparse':self.sparse}.items():z.writestr(name,b'bad' if name==corrupt else content)
   if internal:
    payload=self.zip.read_bytes();blocks=(len(payload)+4095)//4096;disk_blocks=blocks
    if self.constants['KIND']!='update':
@@ -116,6 +120,9 @@ sys.exit(subprocess.call(command))
   with (self.r/'ui.log').open('w') as ui:
    return subprocess.run(['/bin/bash',str(self.script),str(ui.fileno()),'@'+str(self.cache/'recovery/block.map') if internal else str(self.zip)],pass_fds=(ui.fileno(),),capture_output=True)
  def assert_ok(self,r):self.assertEqual(r.returncode,0,r.stderr.decode()+(self.r/'ui.log').read_text())
+ def assert_refused(self,r,reason,before):
+  """It stopped for this reason, and the player is as it was."""
+  self.assertNotEqual(r.returncode,0);self.assertIn('ui_print ERROR: '+reason+'\n',(self.r/'ui.log').read_text());self.assertEqual(self.state(),before)
  def unchanged(self):self.assertEqual({p.name:sha(p) for p in self.parts.iterdir()},self.original)
  def install_package(self,kind,name,system,boot,supports):
   """Make run_install use the ZIP of another package."""
@@ -128,20 +135,26 @@ sys.exit(subprocess.call(command))
   root=root or self.r
   return {str(p.relative_to(root)):p.read_bytes() for folder in ['parts','cache'] for p in sorted((root/folder).rglob('*')) if p.is_file()}
  def power_cut(self,state):
-  """Put the player in a saved state; recovery starts with fresh mounts and an empty /tmp."""
+  """Put the player in a saved state; recovery starts with fresh mounts and an empty /tmp. An empty cache is not mounted yet."""
   for folder in [self.parts,self.cache,self.scratch,self.data]:shutil.rmtree(folder);folder.mkdir()
   for name,content in state.items():(self.r/name).parent.mkdir(parents=True,exist_ok=True);(self.r/name).write_bytes(content)
-  (self.r/'mounts').write_text('cache '+str(self.cache)+' ext4 rw 0 0\n')
+  (self.r/'mounts').write_text('cache '+str(self.cache)+' ext4 rw 0 0\n' if any(name.startswith('cache/') for name in state) else '')
  def interruptions(self,**run):
   """Run a complete install and return each different state a power cut could leave."""
   cuts=self.r/'cuts';cuts.mkdir();script=self.script.read_text()
   self.script.write_text(script.replace(str(self.io),str(self.recording_io)))
   try:self.assert_ok(self.run_install(**run));found={at.name:self.state(at) for at in sorted(cuts.iterdir())}
   finally:self.script.write_text(script);shutil.rmtree(cuts)
-  unique=[]
-  for name,state in found.items():
-   if all(state!=other for _,other in unique):unique.append((name,state))
-  return unique
+  return self.unique(found.items())
+ @staticmethod
+ def unique(states):
+  result=[]
+  for name,state in states:
+   if all(state!=other for _,other in result):result.append((name,state))
+  return result
+ def wiped(self,states):
+  """The states that are left when the cache is wiped as well."""
+  return self.unique((name+', cache wiped',{file:content for file,content in state.items() if not file.startswith('cache/')}) for name,state in states)
  @staticmethod
  def journal(state):return state.get('cache/n3-update/journal',b'').decode().split('\n')
  def unfinished(self,states):
@@ -152,6 +165,7 @@ sys.exit(subprocess.call(command))
   self.assertEqual((self.parts/'system').read_bytes(),b'K'*4096);self.assertEqual((self.parts/'boot').read_bytes(),b'k'*4096)
   self.assertEqual(set((self.parts/'userdata').read_bytes()),{0})
   self.assertEqual(self.journal(self.state()),[self.constants['MANIFEST_SHA'],'complete','restore',self.constants['VERSION'],''])
+  self.assertIn(' '+str(self.cache)+' ',(self.r/'mounts').read_text(),'The record is lost unless the cache is mounted')
  def assert_no_cached_payloads(self):self.assertFalse(list((self.cache/'n3-update').glob('payload-*')))
  # The unfinished installs a restore must get out of: package, installed firmware, source.
  UNFINISHED={
@@ -160,11 +174,17 @@ sys.exit(subprocess.call(command))
   'internal first install':(('first-install','first-install',b'T',b'B',[(b'K',b'k')]),(b'K',b'k'),{'internal':True}),
   'restore of another release':(('restore','other-restore',b'K',b'k',[(b's',b'b')]),(b's',b'b'),{}),
  }
- def interrupted_install(self,name):
+ def cut_install(self,name):
+  """Every state a power cut can leave during this install, from before its first write until after its last."""
   package,(system,boot),run=self.UNFINISHED[name];state,self.sparse,constants=self.pristine
   self.power_cut(state);self.constants=dict(constants)
   (self.parts/'system').write_bytes(system*4096);(self.parts/'boot').write_bytes(boot*4096)
-  self.install_package(*package);return self.unfinished(self.interruptions(**run))
+  self.install_package(*package);return self.interruptions(**run)
+ def interrupted_install(self,name):return self.unfinished(self.cut_install(name))
+ def halfway(self,name,partitions):
+  """The states halfway through each of the partition writes."""
+  result=[(step,state) for step,state in self.interrupted_install(name) if 'halfway' in step]
+  self.assertEqual(len(result),partitions);return result
  def test_update_preserves_data(self):
   self.assert_ok(self.run_install());self.assertEqual((self.parts/'system').read_bytes(),self.target);self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
   self.assert_ok(self.run_install());self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
@@ -173,7 +193,7 @@ sys.exit(subprocess.call(command))
   self.assertNotIn(str(self.data),(self.r/'mounts').read_text())
   self.assertFalse((self.data/'.n3-install').exists(),'Updates must never mount or rewrite data metadata')
  def test_internal_failure_releases_data_mount(self):
-  self.assertNotEqual(self.run_install(corrupt=True,internal=True).returncode,0);self.unchanged()
+  self.assertNotEqual(self.run_install(corrupt='system.img',internal=True).returncode,0);self.unchanged()
   self.assertNotIn(str(self.data),(self.r/'mounts').read_text())
  def test_internal_first_install_survives_source_erasure(self):
   self.constants['KIND']='first-install';self.assert_ok(self.run_install(internal=True))
@@ -206,7 +226,7 @@ sys.exit(subprocess.call(command))
   self.constants.update(KIND='first-install',INSTALL_ENABLED=0)
   self.assert_ok(self.run_install(internal=True));self.unchanged()
   self.assertFalse((self.cache/'n3-update').exists())
- def test_bad_payload_no_writes(self):self.assertNotEqual(self.run_install(True).returncode,0);self.unchanged()
+ def test_bad_payload_no_writes(self):self.assertNotEqual(self.run_install(corrupt='system.img').returncode,0);self.unchanged()
  def test_low_battery_no_writes(self):(self.r/'battery').write_text('49');self.assertNotEqual(self.run_install().returncode,0);self.unchanged()
  def test_unknown_baseline_no_writes(self):self.constants['BASE_PAIRS']='0:0';self.assertNotEqual(self.run_install().returncode,0);self.unchanged()
  def test_preflight_no_writes(self):self.constants['INSTALL_ENABLED']=0;self.assert_ok(self.run_install());self.unchanged()
@@ -232,9 +252,10 @@ sys.exit(subprocess.call(command))
  def test_foreign_incomplete_journal(self):
   j=self.cache/'n3-update';j.mkdir();(j/'journal').write_text('foreign\nstarted\n');self.assertNotEqual(self.run_install().returncode,0);self.unchanged()
  # Bugs caught: 0, False positives: 0
- def test_restore_replaces_an_install_interrupted_at_any_step(self):
+ def test_restore_replaces_an_install_cut_at_any_step_also_after_a_cache_wipe(self):
   for name in self.UNFINISHED:
-   for step,state in self.interrupted_install(name):
+   cuts=self.cut_install(name)
+   for step,state in self.unique(cuts+self.wiped(cuts)):
     with self.subTest(install=name,step=step):
      self.power_cut(state);self.stock_restore();self.assert_ok(self.run_install());self.assert_stock();self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
@@ -248,44 +269,95 @@ sys.exit(subprocess.call(command))
       self.install_package(kind,'another version',b'U',b'u',[(b's',b'b'),(b'K',b'k'),(b'T',b'B')])
       self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state)
  # Bugs caught: 0, False positives: 0
+ def test_only_the_restore_accepts_half_written_firmware_after_a_cache_wipe(self):
+  whole=[(b's',b'b'),(b'K',b'k'),(b'T',b'B')]
+  for name,(package,_,_) in self.UNFINISHED.items():
+   broken=[(step,state) for step,state in self.wiped(self.cut_install(name)) if all((state['parts/system'],state['parts/boot'])!=(s*4096,b*4096) for s,b in whole)]
+   self.assertGreaterEqual(len(broken),3,'Halfway through system, between system and boot, halfway through boot')
+   others=[(kind,'another version',b'U',b'u',whole) for kind in ['update','first-install']]
+   if package[0]!='restore':others.append(package) # Not even the ZIP that was being installed.
+   for step,state in broken:
+    for other in others:
+     with self.subTest(install=name,step=step,package=other[:2]):
+      self.power_cut(state);self.install_package(*other)
+      self.assert_refused(self.run_install(),'This package does not support the installed firmware',state)
+ # Bugs caught: 0, False positives: 0
+ def test_update_cut_before_or_after_its_writes_still_works_after_a_cache_wipe(self):
+  # As the package builder does, the update also supports the firmware it installs.
+  update=('update','update',b'T',b'B',[(b's',b'b'),(b'T',b'B')]);cuts=self.wiped(self.cut_install('update'))
+  for step,state in [cuts[0],cuts[-1]]:
+   with self.subTest(step=step):
+    self.power_cut(state);self.install_package(*update);self.assert_ok(self.run_install())
+    self.assertEqual((self.parts/'system').read_bytes(),self.target);self.assertEqual((self.parts/'boot').read_bytes(),self.boot)
+    self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
+ # Bugs caught: 0, False positives: 0
+ def test_a_completed_restore_run_again_erases_data_only_without_its_record(self):
+  self.stock_restore();self.assert_ok(self.run_install());(self.parts/'userdata').write_bytes(b'P'*4096);used=self.state()
+  self.assert_ok(self.run_install());self.assertEqual(self.state(),used)
+  for step,state in self.wiped([('used',used)]):self.power_cut(state);self.assert_ok(self.run_install());self.assert_stock()
+ # Bugs caught: 0, False positives: 0
  def test_restore_interrupted_at_any_step_while_replacing_an_install_can_be_retried(self):
   # Halfway through the boot write, all three partitions need the restore.
-  broken=[state for step,state in self.interrupted_install('first install') if 'halfway' in step][-1]
+  broken=self.halfway('first install',3)[-1:]
   for run in [{},{'internal':True}]:
-   self.power_cut(broken);self.stock_restore()
-   for step,state in self.interruptions(**run):
+   cuts=[]
+   for _,start in broken+self.wiped(broken):self.power_cut(start);self.stock_restore();cuts+=self.interruptions(**run)
+   for step,state in self.unique(cuts+self.wiped(cuts)):
     with self.subTest(restore=step,**run):
      # The retry reads the microSD copy: resetting userdata erased an internal one.
      self.power_cut(state);self.assert_ok(self.run_install());self.assert_stock()
      # After a cut between the completed journal and the cleanup, the next internal
      # install removes the payloads: a retry has nothing left to do.
-     if self.journal(state)[1]!='complete':self.assert_no_cached_payloads()
+     if self.journal(state)[1:2]!=['complete']:self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
- def test_restore_over_an_unfinished_install_keeps_every_other_check(self):
-  states=[(step,state) for step,state in self.interrupted_install('update') if 'halfway' in step];self.stock_restore();good=dict(self.constants)
-  checks={'vendor':{'VENDOR_SHA':'0'*64},'recovery':{'RECOVERY_SHA':'0'*64},'bootloader':{'ABOOT_HASHES':'0'*64},'partition size':{'SYSTEM_BYTES':8192},'manifest':{'MANIFEST_SHA':'0'*64}}
-  for step,state in states:
-   for name,change in checks.items():
-    with self.subTest(step=step,check=name):
-     self.power_cut(state);self.constants=dict(good,**change)
-     self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state)
+ def test_restore_over_half_written_firmware_keeps_every_other_check(self):
+  halves=self.halfway('update',2);self.stock_restore();good=dict(self.constants);sparse=self.sparse
+  constants=[
+   ('Manifest mismatch',{'MANIFEST_SHA':'0'*64}),
+   ('Unsupported vendor firmware; stock 1.40 required',{'VENDOR_SHA':'0'*64}),
+   ('Unsupported recovery',{'RECOVERY_SHA':'0'*64}),
+   ('Unsupported bootloader',{'ABOOT_HASHES':'0'*64}),
+   *(('Wrong '+name+' partition geometry',{size:8192}) for name,size in [('system','SYSTEM_BYTES'),('boot','BOOT_BYTES'),('userdata','DATA_BYTES')])]
+  player=[
+   ('Unsupported player','prop.default','ro.product.device=N3Pro\n'),
+   ('Charge to at least 50 percent','battery','49\n'),
+   ('Cannot read battery level','battery','\n')]
+  for step,state in halves+self.wiped(halves):
+   self.power_cut(state)
+   for reason,change in constants:
+    with self.subTest(step=step,check=reason):self.constants=dict(good,**change);self.assert_refused(self.run_install(),reason,state)
    self.constants=dict(good)
-   with self.subTest(step=step,check='payload'):self.power_cut(state);self.assertNotEqual(self.run_install(corrupt=True).returncode,0);self.assertEqual(self.state(),state)
+   for reason,name,content in player:
+    with self.subTest(step=step,check=reason):
+     file=self.r/name;before=file.read_text();file.write_text(content)
+     try:self.assert_refused(self.run_install(),reason,state)
+     finally:file.write_text(before)
+   for name in ['system.img','boot.img','userdata.sparse']:
+    with self.subTest(step=step,check=name):self.assert_refused(self.run_install(corrupt=name),'Corrupt '+name,state)
+   with self.subTest(step=step,check='data layout'):
+    self.sparse=b'not sparse'
+    try:self.assert_refused(self.run_install(),'Invalid data layout',state)
+    finally:self.sparse=sparse
    with self.subTest(step=step,check='preflight only'):self.constants['INSTALL_ENABLED']=0;self.assert_ok(self.run_install());self.assertEqual(self.state(),state)
-   with self.subTest(step=step,check='battery'):
-    self.constants=dict(good);(self.r/'battery').write_text('49')
-    try:self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),state)
-    finally:(self.r/'battery').write_text('90')
  # Bugs caught: 0, False positives: 0
  def test_payloads_cached_by_an_interrupted_install_do_not_block_an_internal_restore(self):
   step,state=self.interrupted_install('internal first install')[0]
   self.assertTrue(any('/payload-' in name for name in state));self.power_cut(state)
   (self.r/'cache-fits-one-package').touch();self.stock_restore();self.assert_ok(self.run_install(internal=True));self.assert_stock();self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
- def test_restore_refuses_unknown_firmware_without_an_unfinished_install(self):
+ def test_only_the_restore_installs_over_unknown_firmware(self):
+  known=[(b'K',b'k'),(b'T',b'B')];journal='cache/n3-update/journal'
+  for record in [{},{journal:b'a'*64+b'\ncomplete\nupdate\n11.1.0\n'}]:
+   state=dict(self.state(),**record)
+   for kind in ['update','first-install']:
+    with self.subTest(record=record,kind=kind):
+     self.power_cut(state);self.install_package(kind,'another version',b'U',b'u',known)
+     self.assert_refused(self.run_install(),'This package does not support the installed firmware',state)
+   with self.subTest(record=record,kind='restore'):self.power_cut(state);self.stock_restore();self.assert_ok(self.run_install());self.assert_stock()
+   self.power_cut(self.pristine[0])
+ # Bugs caught: 0, False positives: 0
+ def test_restore_refuses_an_invalid_record(self):
   self.stock_restore();journal=self.cache/'n3-update/journal';journal.parent.mkdir()
-  for content in [None,'a'*64+'\ncomplete\nupdate\n11.1.0\n','a'*64+'\nunknown\nupdate\n11.1.0\n','a'*64+'\n','']:
-   with self.subTest(journal=content):
-    if content is not None:journal.write_text(content)
-    before=self.state();self.assertNotEqual(self.run_install().returncode,0);self.assertEqual(self.state(),before);self.unchanged()
+  for content in ['a'*64+'\nunknown\nupdate\n11.1.0\n','a'*64+'\n','']:
+   with self.subTest(journal=content):journal.write_text(content);self.assert_refused(self.run_install(),'Invalid installation journal',self.state());self.unchanged()
 if __name__=='__main__':unittest.main()
