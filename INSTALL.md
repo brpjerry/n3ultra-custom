@@ -38,4 +38,6 @@ If installation fails, keep the exact original ZIP and the error text. Do not cl
 3. Choose **Apply update from SD card**, then the original ZIP. Validation and installation start automatically.
 4. After verified completion, choose **Reboot system now** if recovery remains on screen.
 
-A successfully completed first-install retry does not reset internal storage again. If an interrupted first installation or restore erased its internal ZIP copy, retry the original microSD ZIP. The installer refuses unsupported baselines and a different package while another installation is incomplete.
+A successfully completed first-install retry does not reset internal storage again. If an interrupted first installation or restore erased its internal ZIP copy, retry the original microSD ZIP. The installer refuses unsupported baselines, and while an installation is incomplete it refuses every other first-install or update ZIP.
+
+If you no longer have the original ZIP, choose a `restore` ZIP from this release or a later one in step 3 instead. It replaces the unfinished installation with stock 1.40, whichever version was being installed, and **erases internal storage**, also when the unfinished installation was an update. If the restore is interrupted too, retry it with the same restore ZIP or another one; first-install and update ZIPs are refused until a restore has completed.
