@@ -31,19 +31,20 @@ Older restore ZIPs that do not support internal staging are rejected by the app.
 
 ## Recovery retry
 
-If installation fails, keep the exact original ZIP and the error text. **Do not wipe data or cache** until an installation or restore has completed. The cache holds the record of the unfinished installation, and the original ZIP needs it to continue. Wiping data in recovery normally clears the cache too, and neither wipe repairs the firmware.
+If installation fails, keep the exact original ZIP and the error text. **Do not wipe data or cache** until an installation or restore has completed. The cache holds the record of the unfinished installation, and the original ZIP needs it to continue on half-written firmware. Wiping data in recovery normally clears the cache too, and neither wipe repairs the firmware.
 
 1. Power off. Hold **Power + Next Track**, releasing at the logo.
 2. At **No command**, hold Power and turn the dial up one click.
 3. Choose **Apply update from SD card**, then the original ZIP. Validation and installation start automatically.
 4. After verified completion, choose **Reboot system now** if recovery remains on screen.
 
-A successfully completed first-install retry does not reset internal storage again. If an interrupted first installation or restore erased its internal ZIP copy, retry the original microSD ZIP. First-install and update ZIPs refuse firmware they do not support, and while an installation is incomplete every one but the original is refused.
+A successfully completed first-install retry does not reset internal storage again. If an interrupted first installation or restore erased its internal ZIP copy, retry the original microSD ZIP. First-install and update ZIPs refuse firmware they do not support, and while the cache holds the record of an unfinished installation, every one but the original is refused.
 
 ### What still helps after an interrupted installation
 
 - **You have the original ZIP and the cache was not wiped:** retry the original ZIP. An interrupted update still keeps internal storage.
-- **The original ZIP is gone, or data or cache was wiped:** choose a `restore` ZIP from this release or a later one in step 3. It installs stock 1.40 over whatever system is on the player, also a half-written one, and **erases internal storage**, also when the unfinished installation was an update. After a wipe it is usually the only ZIP that is still accepted.
-- **The restore was interrupted too:** choose the same restore ZIP or another one again, also after a wipe. First-install and update ZIPs are refused until a restore has completed.
+- **You have the original ZIP, but the cache was wiped:** still try the original ZIP first. It works if the interruption came before or after the firmware itself was written, and an update then keeps internal storage. On half-written firmware it stops without changing anything.
+- **The original ZIP is gone or refused, or data was wiped:** choose a `restore` ZIP from this release or a later one in step 3. It installs stock 1.40 over whatever system is on the player, also a half-written one, and **erases internal storage**, also when the unfinished installation was an update.
+- **The restore was interrupted too:** choose the same restore ZIP again, or another one from this release or a later one, also after a wipe.
 
-The restore ZIP skips only the check for known firmware. It still needs a battery of at least 50%, an undamaged ZIP, and the player's original vendor firmware, recovery and bootloader. Older restore ZIPs do not skip that check and refuse half-written firmware.
+The restore ZIP skips only the check for known firmware. It still needs a battery of at least 50%, an undamaged ZIP, and the player's original vendor firmware, recovery and bootloader. Older restore ZIPs refuse half-written firmware, some of them only after the cache was wiped. They can have the same file name, so compare yours with the `SHA256SUMS` of this release.

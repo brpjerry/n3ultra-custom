@@ -181,6 +181,10 @@ sys.exit(subprocess.call(command))
   (self.parts/'system').write_bytes(system*4096);(self.parts/'boot').write_bytes(boot*4096)
   self.install_package(*package);return self.interruptions(**run)
  def interrupted_install(self,name):return self.unfinished(self.cut_install(name))
+ def halfway(self,name,partitions):
+  """The states halfway through each of the partition writes."""
+  result=[(step,state) for step,state in self.interrupted_install(name) if 'halfway' in step]
+  self.assertEqual(len(result),partitions);return result
  def test_update_preserves_data(self):
   self.assert_ok(self.run_install());self.assertEqual((self.parts/'system').read_bytes(),self.target);self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
   self.assert_ok(self.run_install());self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
@@ -251,7 +255,7 @@ sys.exit(subprocess.call(command))
  def test_restore_replaces_an_install_cut_at_any_step_also_after_a_cache_wipe(self):
   for name in self.UNFINISHED:
    cuts=self.cut_install(name)
-   for step,state in cuts+self.wiped(cuts):
+   for step,state in self.unique(cuts+self.wiped(cuts)):
     with self.subTest(install=name,step=step):
      self.power_cut(state);self.stock_restore();self.assert_ok(self.run_install());self.assert_stock();self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
@@ -278,13 +282,27 @@ sys.exit(subprocess.call(command))
       self.power_cut(state);self.install_package(*other)
       self.assert_refused(self.run_install(),'This package does not support the installed firmware',state)
  # Bugs caught: 0, False positives: 0
+ def test_update_cut_before_or_after_its_writes_still_works_after_a_cache_wipe(self):
+  # As the package builder does, the update also supports the firmware it installs.
+  update=('update','update',b'T',b'B',[(b's',b'b'),(b'T',b'B')]);cuts=self.wiped(self.cut_install('update'))
+  for step,state in [cuts[0],cuts[-1]]:
+   with self.subTest(step=step):
+    self.power_cut(state);self.install_package(*update);self.assert_ok(self.run_install())
+    self.assertEqual((self.parts/'system').read_bytes(),self.target);self.assertEqual((self.parts/'boot').read_bytes(),self.boot)
+    self.assertEqual(sha(self.parts/'userdata'),self.original['userdata'])
+ # Bugs caught: 0, False positives: 0
+ def test_a_completed_restore_run_again_erases_data_only_without_its_record(self):
+  self.stock_restore();self.assert_ok(self.run_install());(self.parts/'userdata').write_bytes(b'P'*4096);used=self.state()
+  self.assert_ok(self.run_install());self.assertEqual(self.state(),used)
+  for step,state in self.wiped([('used',used)]):self.power_cut(state);self.assert_ok(self.run_install());self.assert_stock()
+ # Bugs caught: 0, False positives: 0
  def test_restore_interrupted_at_any_step_while_replacing_an_install_can_be_retried(self):
   # Halfway through the boot write, all three partitions need the restore.
-  broken=[cut for cut in self.interrupted_install('first install') if 'halfway' in cut[0]][-1:]
+  broken=self.halfway('first install',3)[-1:]
   for run in [{},{'internal':True}]:
    cuts=[]
    for _,start in broken+self.wiped(broken):self.power_cut(start);self.stock_restore();cuts+=self.interruptions(**run)
-   for step,state in self.unique(cuts)+self.wiped(cuts):
+   for step,state in self.unique(cuts+self.wiped(cuts)):
     with self.subTest(restore=step,**run):
      # The retry reads the microSD copy: resetting userdata erased an internal one.
      self.power_cut(state);self.assert_ok(self.run_install());self.assert_stock()
@@ -293,7 +311,7 @@ sys.exit(subprocess.call(command))
      if self.journal(state)[1:2]!=['complete']:self.assert_no_cached_payloads()
  # Bugs caught: 0, False positives: 0
  def test_restore_over_half_written_firmware_keeps_every_other_check(self):
-  halves=[(step,state) for step,state in self.interrupted_install('update') if 'halfway' in step];self.stock_restore();good=dict(self.constants);sparse=self.sparse
+  halves=self.halfway('update',2);self.stock_restore();good=dict(self.constants);sparse=self.sparse
   constants=[
    ('Manifest mismatch',{'MANIFEST_SHA':'0'*64}),
    ('Unsupported vendor firmware; stock 1.40 required',{'VENDOR_SHA':'0'*64}),

@@ -83,8 +83,8 @@ fi
 system_now=$(hash "$part/system"); boot_now=$(hash "$part/boot")
 # An interrupted install can leave firmware that matches no known pair, and a cache
 # wipe removes the record of it. A stock restore is then the only way back. It may
-# skip this check, and only this one, because it rewrites system, internal storage
-# and boot in full and needs nothing that is on the player.
+# skip this check, and only this one, because it brings complete system and boot
+# images and a fresh data layout, and needs nothing that is on the player.
 if [ "$stage" = none ] && [ "$KIND" != restore ]; then
  case " $BASE_PAIRS " in *" $system_now:$boot_now "*) ;; *) fail 'This package does not support the installed firmware';; esac
 elif [ "$stage" = complete ]; then
