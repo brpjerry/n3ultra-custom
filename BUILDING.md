@@ -48,7 +48,7 @@ Run from the repository root, substituting the actual input directory:
 python3 build.py --inputs ../build-inputs --output ../build-candidate --mode candidate
 ```
 
-The output directory must not already exist. All host installer tests and native DSP tests run before image composition. The script rebuilds the Equalizer, Audio settings/backend, updater, USB receiver, boot helpers, fresh userdata template and recovery installer; checks ext4 metadata/content changes; verifies boot/ZIP signatures; and produces:
+The output directory must not already exist. All host installer tests, USB DAC bridge tests and native DSP tests run before image composition. The script rebuilds the Equalizer, Audio settings/backend, updater, USB receiver, boot helpers, fresh userdata template and recovery installer; checks ext4 metadata/content changes; verifies boot/ZIP signatures; and produces:
 
 - `dist/N3Ultra-11.1.1-first-install-EXPERIMENTAL.zip`
 - `dist/N3Ultra-11.1.1-update-EXPERIMENTAL.zip`
@@ -74,7 +74,7 @@ Build logs and intermediate images belong outside the source repository. Distrib
 
 ## Prepare distribution archives
 
-The audit and export tools have their own tests, which need Git but none of the binary inputs:
+The audit and export tools have their own tests, which need Git but none of the binary inputs. The command also runs the USB DAC bridge tests, which need Clang:
 
 ```sh
 python3 -m unittest discover -s tools/tests
