@@ -43,8 +43,10 @@ A successfully completed first-install retry does not reset internal storage aga
 ### What still helps after an interrupted installation
 
 - **You have the original ZIP and the cache was not wiped:** retry the original ZIP. An interrupted update still keeps internal storage.
-- **You have the original ZIP, but the cache was wiped:** still try the original ZIP first. It works if the interruption came before or after the firmware itself was written, and an update then keeps internal storage. On half-written firmware it stops without changing anything.
-- **The original ZIP is gone or refused, or data was wiped:** choose a `restore` ZIP from this release or a later one in step 3. It installs stock 1.40 over whatever system is on the player, also a half-written one, and **erases internal storage**, also when the unfinished installation was an update.
+- **Only the cache was wiped, during an update or first installation:** try the original ZIP first. On half-written firmware it stops with "This package does not support the installed firmware" and changes nothing. If the interruption came before or after the firmware itself was written, an update still works and keeps internal storage. A first-install ZIP only works on stock firmware, and erases internal storage.
+- **The original ZIP is gone or stops with that message, or data was wiped:** choose a `restore` ZIP from this release or a later one in step 3. It installs stock 1.40 over whatever system is on the player, also a half-written one, and **erases internal storage**, also when the unfinished installation was an update.
 - **The restore was interrupted too:** choose the same restore ZIP again, or another one from this release or a later one, also after a wipe.
+
+If a ZIP stops with another message, such as a low battery, fix that and retry the same ZIP first.
 
 The restore ZIP skips only the check for known firmware. It still needs a battery of at least 50%, an undamaged ZIP, and the player's original vendor firmware, recovery and bootloader. Older restore ZIPs refuse half-written firmware, some of them only after the cache was wiped. They can have the same file name, so compare yours with the `SHA256SUMS` of this release.
